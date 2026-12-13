@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breakout</title>
+<style>
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: #11151c;
+    color: #e8ecf1;
+    font-family: system-ui, sans-serif;
+  }
+  h1 {
+    margin: 0;
+    font-size: 24px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  canvas {
+    background: #0b0e13;
+    border: 2px solid #2a313d;
+    border-radius: 8px;
+    max-width: 100%;
+    touch-action: none;
+  }
+  p {
+    margin: 0;
+    font-size: 14px;
+    color: #9aa7b5;
+  }
+</style>
+</head>
+<body>
+<h1>Breakout</h1>
+<canvas id="game" width="480" height="640"></canvas>
+<p>Move: mouse or &larr; &rarr; arrow keys &middot; Launch: click or space &middot; Restart: Enter</p>
+<script src="game.js"></script>
+</body>
+</html>
