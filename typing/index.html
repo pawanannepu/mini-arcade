@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Typing Speed Test</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 0 20px;
+      color: #1a1a1a;
+      background: #fff;
+    }
+
+    h1 {
+      font-size: 28px;
+      margin: 0 0 6px;
+    }
+
+    .intro {
+      margin: 0 0 20px;
+      color: #555;
+    }
+
+    .hud {
+      display: flex;
+      align-items: baseline;
+      gap: 24px;
+      margin-bottom: 12px;
+    }
+
+    #timer {
+      font-size: 32px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #timer.low { color: #c0392b; }
+
+    #progress {
+      color: #555;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 22px;
+      line-height: 1.6;
+      letter-spacing: 0.02em;
+      padding: 20px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      background: #fafafa;
+      min-height: 132px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      cursor: text;
+      outline: none;
+      user-select: none;
+    }
+
+    #text:focus { border-color: #333; }
+
+    #text .pending { color: #9a9a9a; }
+
+    #text .correct { color: #1e8449; }
+
+    #text .incorrect {
+      color: #c0392b;
+      background: #fdecea;
+      border-radius: 2px;
+    }
+
+    /* Make a mistyped space visible even though it renders as blank. */
+    #text .incorrect.space { text-decoration: underline; }
+
+    #text .current {
+      border-bottom: 3px solid #333;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      50% { border-bottom-color: transparent; }
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    button {
+      font: inherit;
+      padding: 8px 18px;
+      border: 1px solid #333;
+      border-radius: 8px;
+      background: #333;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    button:hover { background: #000; }
+
+    .hint { color: #777; font-size: 14px; }
+
+    #results {
+      margin-top: 20px;
+      padding: 20px;
+      border: 2px solid #333;
+      border-radius: 10px;
+    }
+
+    #results h2 { margin: 0 0 12px; font-size: 20px; }
+
+    #results dl {
+      display: flex;
+      gap: 40px;
+      margin: 0;
+      flex-wrap: wrap;
+    }
+
+    #results dt { color: #555; font-size: 14px; }
+
+    #results dd {
+      margin: 2px 0 0;
+      font-size: 28px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <h1>Typing Speed Test</h1>
+  <p class="intro">Type the text below as accurately as you can. You have 30 seconds &mdash; the timer starts on your first keystroke.</p>
+
+  <div class="hud">
+    <div id="timer" aria-live="polite">30s</div>
+    <div id="progress"></div>
+  </div>
+
+  <div id="text" tabindex="0" role="textbox" aria-label="Text to type. Start typing to begin the test."></div>
+
+  <div class="controls">
+    <button id="restart" type="button">Restart</button>
+    <span class="hint">Click the text, then start typing. Backspace fixes mistakes.</span>
+  </div>
+
+  <section id="results" hidden aria-live="polite">
+    <h2>Results</h2>
+    <dl>
+      <div>
+        <dt>Words per minute</dt>
+        <dd id="wpm">0</dd>
+      </div>
+      <div>
+        <dt>Accuracy</dt>
+        <dd id="accuracy">0%</dd>
+      </div>
+    </dl>
+  </section>
+
+  <script src="game.js"></script>
+</body>
+</html>
