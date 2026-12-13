@@ -27,6 +27,20 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000`. On another device, replace `localhost` with the IP address of the computer that runs the server.
 
+## Menu
+
+<img src="docs/images/menu.png" alt="Mini Arcade menu: an arcade cabinet screen with a card and preview art for each of the five games" width="560">
+
+The menu is styled as an arcade cabinet. Each game has a card with preview art, a short description, and its controls. Click or tap a card to play, or use the keyboard:
+
+| Action | Control |
+| --- | --- |
+| Select the previous or next game | Arrow keys |
+| Jump to a game | 1 to 5 |
+| Start the selected game | Enter |
+
+The cards stack in one column on narrow screens, and the blinking animations stop if your system is set to reduce motion.
+
 ## Games
 
 ### Snake
@@ -96,7 +110,7 @@ Errors that you fix with Backspace before the test ends do not count against acc
 
 ```text
 .
-├── index.html          Menu page that links to each game
+├── index.html          Arcade cabinet menu that links to each game
 ├── snake/              index.html, game.js
 ├── memory/             index.html, game.js
 ├── tictactoe/          index.html, game.js
@@ -105,10 +119,11 @@ Errors that you fix with Backspace before the test ends do not count against acc
 └── docs/images/        Screenshots used in this README
 ```
 
-Each game is self-contained in its own directory, with styles inline in `index.html` and logic in `game.js`. Snake and Breakout render to a `<canvas>` element; the other games use the DOM.
+The menu is a single file: its styles, script, and SVG preview art are all inline in the root `index.html`. Each game is self-contained in its own directory, with styles inline in `index.html` and logic in `game.js`. Snake and Breakout render to a `<canvas>` element; the other games use the DOM.
 
 ## Adding a game
 
 1. Create a directory containing `index.html` and `game.js`.
-2. Add a link to the new page in the root `index.html`.
-3. Add a screenshot to `docs/images/` and a section to this README.
+2. Add a card for the game to the grid in the root `index.html`, with its preview art and a `card--<name>` class that sets its accent color. Number keys follow the order of the cards.
+3. In the same file, update the game counts (`05 READY`, `5-IN-1`, and the `1`–`5` key hint).
+4. Add a screenshot to `docs/images/` and a section to this README, and retake `docs/images/menu.png`.
