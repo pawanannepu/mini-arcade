@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tic-tac-toe</title>
+<style>
+  body { font-family: system-ui; max-width: 480px; margin: 60px auto; padding: 0 16px; }
+  #board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 320px; }
+  #board button { aspect-ratio: 1; font: bold 48px system-ui; cursor: pointer; }
+  #board button:disabled { cursor: default; color: #111; }
+  #board button.win { background: #ffe58a; }
+</style>
+</head>
+<body>
+<p><a href="../index.html">&larr; Mini Arcade</a></p>
+<h1>Tic-tac-toe</h1>
+<p>You are X and move first. The computer is O.</p>
+<p id="status" aria-live="polite"></p>
+<div id="board"></div>
+<p><button id="restart" type="button">New game</button></p>
+<script src="game.js"></script>
+</body>
+</html>
