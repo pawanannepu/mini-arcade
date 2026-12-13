@@ -1,15 +1,836 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<title>Mini Arcade</title>
-<body style="font-family: system-ui; max-width: 480px; margin: 60px auto">
-<h1>Mini Arcade</h1>
-<ul>
-  <li><a href="snake/index.html">Snake</a></li>
-  <li><a href="memory/index.html">Memory</a></li>
-  <li><a href="tictactoe/index.html">Tic-tac-toe</a></li>
-  <li><a href="breakout/index.html">Breakout</a></li>
-  <li><a href="typing/index.html">Typing test</a></li>
-</ul>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini Arcade</title>
+  <style>
+    :root {
+      --bg-cabinet: #05060c;
+      --bg-screen: #0a0d18;
+      --bg-card: #101526;
+      --bg-card-hover: #151c33;
+      --border-dim: #242e4d;
+      --border-bright: #3b4b7a;
+      --text-main: #eef3ff;
+      --text-muted: #8f9dc4;
+      --amber: #ffb800;
+      --cyan: #2ef2e8;
+      --pink: #ff3d7f;
+      --green: #3ef06e;
+      --violet: #8b95ff;
+      --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg-cabinet);
+      color-scheme: dark;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-mono);
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(46, 242, 232, 0.08), transparent 46%),
+        radial-gradient(circle at 18% 85%, rgba(255, 61, 127, 0.07), transparent 42%),
+        radial-gradient(circle at 82% 85%, rgba(255, 184, 0, 0.07), transparent 42%),
+        var(--bg-cabinet);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: clamp(14px, 3vw, 32px) clamp(12px, 3vw, 24px) 40px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Subtle CRT scanline texture across the viewport */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.16) 3px,
+        rgba(0, 0, 0, 0.16) 4px
+      );
+    }
+
+    .cabinet {
+      width: 100%;
+      max-width: 1020px;
+      background: var(--bg-screen);
+      border: 3px solid var(--border-dim);
+      box-shadow:
+        0 0 0 2px #05060c,
+        0 0 0 5px #1a2138,
+        0 24px 70px rgba(0, 0, 0, 0.72),
+        inset 0 0 80px rgba(0, 0, 0, 0.55);
+      border-radius: 14px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Arcade HUD strip */
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px clamp(16px, 3vw, 28px);
+      background: #070912;
+      border-bottom: 2px solid var(--border-dim);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-label {
+      color: var(--pink);
+      font-weight: 700;
+    }
+
+    .hud-value {
+      color: var(--text-main);
+    }
+
+    .hud-status {
+      color: var(--amber);
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      display: inline-block;
+      animation: blink-soft 1.4s steps(2, start) infinite;
+    }
+
+    /* Marquee header */
+    .marquee {
+      position: relative;
+      text-align: center;
+      padding: clamp(26px, 4.5vw, 42px) clamp(16px, 3vw, 28px) clamp(22px, 3.5vw, 32px);
+      background:
+        linear-gradient(180deg, rgba(255, 184, 0, 0.08) 0%, rgba(46, 242, 232, 0.03) 55%, transparent 100%);
+      border-bottom: 2px dashed rgba(59, 75, 122, 0.55);
+    }
+
+    .marquee-eyebrow {
+      margin: 0 0 10px;
+      font-size: 11px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(32px, 6.2vw, 56px);
+      line-height: 1.05;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 900;
+      color: #fff6d6;
+      text-shadow:
+        0 3px 0 #c97a00,
+        0 6px 0 #6e2d00,
+        0 0 22px rgba(255, 184, 0, 0.45);
+    }
+
+    .marquee-sub {
+      margin: 14px auto 0;
+      max-width: 52ch;
+      font-size: 13px;
+      line-height: 1.5;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .marquee-sub strong {
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    /* Game selection deck */
+    main {
+      padding: clamp(20px, 3.5vw, 32px) clamp(16px, 3vw, 28px) clamp(24px, 4vw, 36px);
+    }
+
+    .grid {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .grid-item {
+      flex: 0 1 296px;
+      width: 100%;
+      max-width: 312px;
+      display: flex;
+    }
+
+    .card {
+      --accent: var(--cyan);
+      --accent-soft: rgba(46, 242, 232, 0.16);
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      text-decoration: none;
+      color: inherit;
+      background: var(--bg-card);
+      border: 2px solid var(--border-dim);
+      border-radius: 10px;
+      padding: 12px;
+      position: relative;
+      box-shadow: 0 5px 0 #05070e;
+      transition:
+        transform 120ms steps(2, end),
+        border-color 140ms ease,
+        background-color 140ms ease,
+        box-shadow 140ms ease;
+    }
+
+    .card:hover,
+    .card:focus-visible {
+      outline: none;
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      transform: translateY(-4px);
+      box-shadow:
+        0 9px 0 #04060c,
+        0 0 0 1px var(--accent),
+        0 0 24px var(--accent-soft);
+    }
+
+    .card:active {
+      transform: translateY(1px);
+      box-shadow: 0 2px 0 #04060c;
+    }
+
+    /* Per-game signature arcade accents */
+    .card--snake {
+      --accent: #3ef06e;
+      --accent-soft: rgba(62, 240, 110, 0.24);
+    }
+
+    .card--memory {
+      --accent: #8b95ff;
+      --accent-soft: rgba(139, 149, 255, 0.26);
+    }
+
+    .card--tictactoe {
+      --accent: #ffca3a;
+      --accent-soft: rgba(255, 202, 58, 0.24);
+    }
+
+    .card--breakout {
+      --accent: #2ef2e8;
+      --accent-soft: rgba(46, 242, 232, 0.24);
+    }
+
+    .card--typing {
+      --accent: #ff9f1c;
+      --accent-soft: rgba(255, 159, 28, 0.25);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .slot-num {
+      color: var(--accent);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .genre {
+      color: var(--text-muted);
+      border: 1px solid var(--border-dim);
+      background: rgba(5, 6, 12, 0.65);
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10px;
+    }
+
+    /* Mini CRT preview frame */
+    .screen {
+      position: relative;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 2px solid #1e2640;
+      background: #05070d;
+      aspect-ratio: 240 / 132;
+      margin-bottom: 14px;
+      transition: border-color 140ms ease;
+    }
+
+    .card:hover .screen,
+    .card:focus-visible .screen {
+      border-color: var(--accent);
+    }
+
+    .screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, transparent 34%),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 2px,
+          rgba(0, 0, 0, 0.22) 3px
+        );
+    }
+
+    .screen svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .card-title {
+      margin: 0 0 6px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      flex: none;
+      box-shadow: 0 0 8px var(--accent-soft);
+    }
+
+    .card-desc {
+      margin: 0 0 16px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      flex: 1;
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-dim);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .controls-tag {
+      color: var(--text-muted);
+    }
+
+    .play-cta {
+      color: var(--accent);
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 120ms steps(2, end);
+    }
+
+    .card:hover .play-cta,
+    .card:focus-visible .play-cta {
+      transform: translateX(3px);
+    }
+
+    /* Footer key legend */
+    .cabinet-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 13px clamp(16px, 3vw, 28px);
+      background: #070912;
+      border-top: 2px solid var(--border-dim);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .keys {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-main);
+      background: #141a2e;
+      border: 1px solid var(--border-bright);
+      border-bottom-width: 2px;
+      border-radius: 3px;
+    }
+
+    .insert-coin {
+      color: var(--amber);
+      font-weight: 700;
+      animation: blink-soft 1.2s steps(2, start) infinite;
+    }
+
+    .cursor-blink {
+      animation: blink-soft 1s steps(2, start) infinite;
+    }
+
+    @keyframes blink-soft {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.25; }
+    }
+
+    @media (max-width: 680px) {
+      .grid-item {
+        max-width: 100%;
+        flex-basis: 100%;
+      }
+      .hud,
+      .cabinet-foot {
+        justify-content: center;
+        text-align: center;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hud-dot,
+      .insert-coin,
+      .cursor-blink {
+        animation: none;
+      }
+      .card,
+      .play-cta {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="cabinet">
+    <div class="hud" aria-hidden="true">
+      <div class="hud-group">
+        <span class="hud-label">1UP</span>
+        <span class="hud-value">PLAYER 1</span>
+      </div>
+      <div class="hud-status">
+        <span class="hud-dot"></span>
+        <span>FREE PLAY</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">ROMS</span>
+        <span class="hud-value">05 READY</span>
+      </div>
+    </div>
+
+    <header class="marquee">
+      <p class="marquee-eyebrow">★ 5-IN-1 BROWSER CABINET ★</p>
+      <h1>Mini Arcade</h1>
+      <p class="marquee-sub">Select a cartridge to launch &mdash; <strong>no coins required</strong></p>
+    </header>
+
+    <main aria-label="Game selection">
+      <ul class="grid">
+        <li class="grid-item">
+          <a class="card card--snake" href="snake/index.html" data-key="1">
+            <div class="card-top">
+              <span class="slot-num">01 // SNAKE</span>
+              <span class="genre">GRID</span>
+            </div>
+            <div class="screen" aria-hidden="true">
+              <svg viewBox="0 0 240 132" shape-rendering="crispEdges" role="presentation">
+                <rect width="240" height="132" fill="#050906"/>
+                <!-- Subtle grid -->
+                <g stroke="#0f1f14" stroke-width="1">
+                  <path d="M24 0v132M48 0v132M72 0v132M96 0v132M120 0v132M144 0v132M168 0v132M192 0v132M216 0v132"/>
+                  <path d="M0 24h240M0 48h240M0 72h240M0 96h240M0 120h240"/>
+                </g>
+                <!-- Food glow & tile -->
+                <rect x="57" y="45" width="18" height="18" fill="#ff4757" opacity="0.22"/>
+                <rect x="60" y="48" width="12" height="12" fill="#ff4757"/>
+                <rect x="62" y="50" width="3" height="3" fill="#ff9aa2"/>
+                <!-- Snake body -->
+                <rect x="168" y="36" width="11" height="11" fill="#2fb858"/>
+                <rect x="168" y="48" width="11" height="11" fill="#35c961"/>
+                <rect x="168" y="60" width="11" height="11" fill="#35c961"/>
+                <rect x="168" y="72" width="11" height="11" fill="#3ef06e"/>
+                <rect x="168" y="84" width="11" height="11" fill="#3ef06e"/>
+                <rect x="156" y="84" width="11" height="11" fill="#3ef06e"/>
+                <rect x="144" y="84" width="11" height="11" fill="#3ef06e"/>
+                <rect x="132" y="84" width="11" height="11" fill="#3ef06e"/>
+                <rect x="120" y="84" width="11" height="11" fill="#3ef06e"/>
+                <rect x="108" y="84" width="11" height="11" fill="#3ef06e"/>
+                <rect x="108" y="72" width="11" height="11" fill="#3ef06e"/>
+                <!-- Snake head -->
+                <rect x="108" y="60" width="11" height="11" fill="#a8f542"/>
+                <rect x="110" y="62" width="2" height="2" fill="#050906"/>
+                <rect x="115" y="62" width="2" height="2" fill="#050906"/>
+                <!-- Mini score bar -->
+                <text x="12" y="17" fill="#3ef06e" font-family="monospace" font-size="10" font-weight="bold">SCORE 08</text>
+              </svg>
+            </div>
+            <div class="card-body">
+              <h2 class="card-title">Snake</h2>
+              <p class="card-desc">Grow the snake across a 20&times;20 grid without hitting a wall or your own tail.</p>
+            </div>
+            <div class="card-foot">
+              <span class="controls-tag">Arrows &middot; Space</span>
+              <span class="play-cta">PLAY &rsaquo;</span>
+            </div>
+          </a>
+        </li>
+
+        <li class="grid-item">
+          <a class="card card--memory" href="memory/index.html" data-key="2">
+            <div class="card-top">
+              <span class="slot-num">02 // MEMORY</span>
+              <span class="genre">PUZZLE</span>
+            </div>
+            <div class="screen" aria-hidden="true">
+              <svg viewBox="0 0 240 132" shape-rendering="crispEdges" role="presentation">
+                <rect width="240" height="132" fill="#080b16"/>
+                <!-- 4x4 card board -->
+                <!-- Row 1 -->
+                <rect x="63" y="17" width="24" height="20" fill="#5ce19e"/>
+                <rect x="72" y="24" width="6" height="6" fill="#0f3b26"/>
+                <rect x="93" y="17" width="24" height="20" fill="#354374"/>
+                <rect x="93" y="17" width="24" height="2" fill="#5468ad"/>
+                <rect x="103" y="25" width="4" height="4" fill="#1e2747"/>
+                <rect x="123" y="17" width="24" height="20" fill="#e8ecf5"/>
+                <rect x="131" y="23" width="8" height="8" fill="#ff4d6d"/>
+                <rect x="153" y="17" width="24" height="20" fill="#354374"/>
+                <rect x="153" y="17" width="24" height="2" fill="#5468ad"/>
+                <rect x="163" y="25" width="4" height="4" fill="#1e2747"/>
+                <!-- Row 2 -->
+                <rect x="63" y="43" width="24" height="20" fill="#354374"/>
+                <rect x="63" y="43" width="24" height="2" fill="#5468ad"/>
+                <rect x="73" y="51" width="4" height="4" fill="#1e2747"/>
+                <rect x="93" y="43" width="24" height="20" fill="#5ce19e"/>
+                <rect x="101" y="49" width="8" height="2" fill="#0f3b26"/>
+                <rect x="104" y="46" width="2" height="8" fill="#0f3b26"/>
+                <rect x="123" y="43" width="24" height="20" fill="#354374"/>
+                <rect x="123" y="43" width="24" height="2" fill="#5468ad"/>
+                <rect x="133" y="51" width="4" height="4" fill="#1e2747"/>
+                <rect x="153" y="43" width="24" height="20" fill="#5ce19e"/>
+                <rect x="162" y="50" width="6" height="6" fill="#0f3b26"/>
+                <!-- Row 3 -->
+                <rect x="63" y="69" width="24" height="20" fill="#e8ecf5"/>
+                <rect x="71" y="75" width="8" height="8" fill="#ff4d6d"/>
+                <rect x="93" y="69" width="24" height="20" fill="#354374"/>
+                <rect x="93" y="69" width="24" height="2" fill="#5468ad"/>
+                <rect x="103" y="77" width="4" height="4" fill="#1e2747"/>
+                <rect x="123" y="69" width="24" height="20" fill="#5ce19e"/>
+                <rect x="131" y="75" width="8" height="2" fill="#0f3b26"/>
+                <rect x="134" y="72" width="2" height="8" fill="#0f3b26"/>
+                <rect x="153" y="69" width="24" height="20" fill="#354374"/>
+                <rect x="153" y="69" width="24" height="2" fill="#5468ad"/>
+                <rect x="163" y="77" width="4" height="4" fill="#1e2747"/>
+                <!-- Row 4 -->
+                <rect x="63" y="95" width="24" height="20" fill="#354374"/>
+                <rect x="63" y="95" width="24" height="2" fill="#5468ad"/>
+                <rect x="73" y="103" width="4" height="4" fill="#1e2747"/>
+                <rect x="93" y="95" width="24" height="20" fill="#354374"/>
+                <rect x="93" y="95" width="24" height="2" fill="#5468ad"/>
+                <rect x="103" y="103" width="4" height="4" fill="#1e2747"/>
+                <rect x="123" y="95" width="24" height="20" fill="#354374"/>
+                <rect x="123" y="95" width="24" height="2" fill="#5468ad"/>
+                <rect x="133" y="103" width="4" height="4" fill="#1e2747"/>
+                <rect x="153" y="95" width="24" height="20" fill="#354374"/>
+                <rect x="153" y="95" width="24" height="2" fill="#5468ad"/>
+                <rect x="163" y="103" width="4" height="4" fill="#1e2747"/>
+              </svg>
+            </div>
+            <div class="card-body">
+              <h2 class="card-title">Memory</h2>
+              <p class="card-desc">Flip cards two at a time to uncover all eight matching pairs on a 4&times;4 board.</p>
+            </div>
+            <div class="card-foot">
+              <span class="controls-tag">Click &middot; Touch</span>
+              <span class="play-cta">PLAY &rsaquo;</span>
+            </div>
+          </a>
+        </li>
+
+        <li class="grid-item">
+          <a class="card card--tictactoe" href="tictactoe/index.html" data-key="3">
+            <div class="card-top">
+              <span class="slot-num">03 // TIC-TAC-TOE</span>
+              <span class="genre">VS CPU</span>
+            </div>
+            <div class="screen" aria-hidden="true">
+              <svg viewBox="0 0 240 132" shape-rendering="crispEdges" role="presentation">
+                <rect width="240" height="132" fill="#0b0c16"/>
+                <!-- Winning diagonal highlight -->
+                <rect x="72" y="18" width="30" height="30" fill="#382d0d"/>
+                <rect x="105" y="51" width="30" height="30" fill="#382d0d"/>
+                <rect x="138" y="84" width="30" height="30" fill="#382d0d"/>
+                <!-- Board grid lines -->
+                <rect x="102" y="18" width="3" height="96" fill="#2e385c"/>
+                <rect x="135" y="18" width="3" height="96" fill="#2e385c"/>
+                <rect x="72" y="48" width="96" height="3" fill="#2e385c"/>
+                <rect x="72" y="81" width="96" height="3" fill="#2e385c"/>
+                <!-- X at (0,0) -->
+                <g fill="#ffca3a">
+                  <rect x="79" y="25" width="4" height="4"/><rect x="91" y="25" width="4" height="4"/>
+                  <rect x="82" y="28" width="4" height="4"/><rect x="88" y="28" width="4" height="4"/>
+                  <rect x="85" y="31" width="4" height="4"/>
+                  <rect x="82" y="34" width="4" height="4"/><rect x="88" y="34" width="4" height="4"/>
+                  <rect x="79" y="37" width="4" height="4"/><rect x="91" y="37" width="4" height="4"/>
+                </g>
+                <!-- X at (1,1) -->
+                <g fill="#ffca3a">
+                  <rect x="112" y="58" width="4" height="4"/><rect x="124" y="58" width="4" height="4"/>
+                  <rect x="115" y="61" width="4" height="4"/><rect x="121" y="61" width="4" height="4"/>
+                  <rect x="118" y="64" width="4" height="4"/>
+                  <rect x="115" y="67" width="4" height="4"/><rect x="121" y="67" width="4" height="4"/>
+                  <rect x="112" y="70" width="4" height="4"/><rect x="124" y="70" width="4" height="4"/>
+                </g>
+                <!-- X at (2,2) -->
+                <g fill="#ffca3a">
+                  <rect x="145" y="91" width="4" height="4"/><rect x="157" y="91" width="4" height="4"/>
+                  <rect x="148" y="94" width="4" height="4"/><rect x="154" y="94" width="4" height="4"/>
+                  <rect x="151" y="97" width="4" height="4"/>
+                  <rect x="148" y="100" width="4" height="4"/><rect x="154" y="100" width="4" height="4"/>
+                  <rect x="145" y="103" width="4" height="4"/><rect x="157" y="103" width="4" height="4"/>
+                </g>
+                <!-- O at (2,0) -->
+                <g fill="#2ef2e8">
+                  <rect x="147" y="25" width="12" height="3"/>
+                  <rect x="147" y="38" width="12" height="3"/>
+                  <rect x="145" y="28" width="3" height="10"/>
+                  <rect x="158" y="28" width="3" height="10"/>
+                </g>
+                <!-- O at (0,2) -->
+                <g fill="#2ef2e8">
+                  <rect x="81" y="91" width="12" height="3"/>
+                  <rect x="81" y="104" width="12" height="3"/>
+                  <rect x="79" y="94" width="3" height="10"/>
+                  <rect x="92" y="94" width="3" height="10"/>
+                </g>
+                <text x="12" y="22" fill="#ffca3a" font-family="monospace" font-size="10" font-weight="bold">P1:X</text>
+                <text x="228" y="22" text-anchor="end" fill="#2ef2e8" font-family="monospace" font-size="10" font-weight="bold">AI:O</text>
+              </svg>
+            </div>
+            <div class="card-body">
+              <h2 class="card-title">Tic-tac-toe</h2>
+              <p class="card-desc">Play X first against an unbeatable minimax AI &mdash; a draw is the best you can claim.</p>
+            </div>
+            <div class="card-foot">
+              <span class="controls-tag">Click &middot; Touch</span>
+              <span class="play-cta">PLAY &rsaquo;</span>
+            </div>
+          </a>
+        </li>
+
+        <li class="grid-item">
+          <a class="card card--breakout" href="breakout/index.html" data-key="4">
+            <div class="card-top">
+              <span class="slot-num">04 // BREAKOUT</span>
+              <span class="genre">PADDLE</span>
+            </div>
+            <div class="screen" aria-hidden="true">
+              <svg viewBox="0 0 240 132" shape-rendering="crispEdges" role="presentation">
+                <rect width="240" height="132" fill="#070b12"/>
+                <!-- Row 1: Pink -->
+                <g fill="#f4436c">
+                  <rect x="17" y="18" width="26" height="7"/><rect x="47" y="18" width="26" height="7"/>
+                  <rect x="77" y="18" width="26" height="7"/><rect x="107" y="18" width="26" height="7"/>
+                  <rect x="137" y="18" width="26" height="7"/><rect x="167" y="18" width="26" height="7"/>
+                  <rect x="197" y="18" width="26" height="7"/>
+                </g>
+                <!-- Row 2: Orange -->
+                <g fill="#ff8c42">
+                  <rect x="17" y="29" width="26" height="7"/><rect x="47" y="29" width="26" height="7"/>
+                  <rect x="77" y="29" width="26" height="7"/><rect x="107" y="29" width="26" height="7"/>
+                  <rect x="137" y="29" width="26" height="7"/><rect x="167" y="29" width="26" height="7"/>
+                  <rect x="197" y="29" width="26" height="7"/>
+                </g>
+                <!-- Row 3: Yellow (one brick cleared) -->
+                <g fill="#ffd166">
+                  <rect x="17" y="40" width="26" height="7"/><rect x="47" y="40" width="26" height="7"/>
+                  <rect x="107" y="40" width="26" height="7"/>
+                  <rect x="137" y="40" width="26" height="7"/><rect x="167" y="40" width="26" height="7"/>
+                  <rect x="197" y="40" width="26" height="7"/>
+                </g>
+                <!-- Row 4: Mint (two bricks cleared) -->
+                <g fill="#06d6a0">
+                  <rect x="17" y="51" width="26" height="7"/>
+                  <rect x="107" y="51" width="26" height="7"/>
+                  <rect x="137" y="51" width="26" height="7"/><rect x="167" y="51" width="26" height="7"/>
+                  <rect x="197" y="51" width="26" height="7"/>
+                </g>
+                <!-- Row 5: Sky (three bricks cleared) -->
+                <g fill="#4cc9f0">
+                  <rect x="17" y="62" width="26" height="7"/>
+                  <rect x="137" y="62" width="26" height="7"/><rect x="167" y="62" width="26" height="7"/>
+                  <rect x="197" y="62" width="26" height="7"/>
+                </g>
+                <!-- Ball & pixel trail -->
+                <rect x="92" y="96" width="4" height="4" fill="#ffd166" opacity="0.22"/>
+                <rect x="85" y="88" width="5" height="5" fill="#ffd166" opacity="0.48"/>
+                <rect x="78" y="79" width="6" height="6" fill="#ffd166"/>
+                <!-- Paddle -->
+                <rect x="88" y="114" width="52" height="6" fill="#e8ecf1"/>
+                <rect x="88" y="114" width="52" height="2" fill="#2ef2e8"/>
+              </svg>
+            </div>
+            <div class="card-body">
+              <h2 class="card-title">Breakout</h2>
+              <p class="card-desc">Smash all 45 bricks across three lives as the ball accelerates with every hit.</p>
+            </div>
+            <div class="card-foot">
+              <span class="controls-tag">Mouse &middot; Arrows</span>
+              <span class="play-cta">PLAY &rsaquo;</span>
+            </div>
+          </a>
+        </li>
+
+        <li class="grid-item">
+          <a class="card card--typing" href="typing/index.html" data-key="5">
+            <div class="card-top">
+              <span class="slot-num">05 // TYPING TEST</span>
+              <span class="genre">SPEED</span>
+            </div>
+            <div class="screen" aria-hidden="true">
+              <svg viewBox="0 0 240 132" shape-rendering="crispEdges" role="presentation">
+                <rect width="240" height="132" fill="#0d0b07"/>
+                <!-- Terminal bezel -->
+                <rect x="16" y="14" width="208" height="104" fill="#14110b" stroke="#3d321c" stroke-width="2"/>
+                <rect x="16" y="14" width="208" height="22" fill="#1d180e"/>
+                <text x="26" y="29" fill="#ff9f1c" font-family="monospace" font-size="11" font-weight="bold">21s</text>
+                <text x="214" y="29" text-anchor="end" fill="#8f9dc4" font-family="monospace" font-size="10">74 WPM</text>
+                <!-- Line 1: correctly typed + one error -->
+                <rect x="26" y="50" width="26" height="6" fill="#3ef06e"/>
+                <rect x="58" y="50" width="34" height="6" fill="#3ef06e"/>
+                <rect x="98" y="48" width="12" height="10" fill="#52161d"/>
+                <rect x="100" y="50" width="8" height="6" fill="#ff4757"/>
+                <rect x="116" y="50" width="42" height="6" fill="#3ef06e"/>
+                <rect x="164" y="50" width="38" height="6" fill="#3ef06e"/>
+                <!-- Line 2: typed + active blinking cursor + pending -->
+                <rect x="26" y="68" width="38" height="6" fill="#3ef06e"/>
+                <rect x="70" y="68" width="20" height="6" fill="#3ef06e"/>
+                <rect class="cursor-blink" x="93" y="66" width="7" height="10" fill="#ff9f1c"/>
+                <rect x="106" y="68" width="44" height="6" fill="#3c4359"/>
+                <rect x="156" y="68" width="52" height="6" fill="#3c4359"/>
+                <!-- Line 3: pending -->
+                <rect x="26" y="86" width="48" height="6" fill="#3c4359"/>
+                <rect x="80" y="86" width="32" height="6" fill="#3c4359"/>
+                <rect x="118" y="86" width="56" height="6" fill="#3c4359"/>
+                <rect x="180" y="86" width="24" height="6" fill="#3c4359"/>
+                <!-- Progress bar -->
+                <rect x="26" y="104" width="188" height="4" fill="#262115"/>
+                <rect x="26" y="104" width="86" height="4" fill="#ff9f1c"/>
+              </svg>
+            </div>
+            <div class="card-body">
+              <h2 class="card-title">Typing test</h2>
+              <p class="card-desc">Race the 30-second clock across 60 words to measure your speed and accuracy.</p>
+            </div>
+            <div class="card-foot">
+              <span class="controls-tag">Keyboard</span>
+              <span class="play-cta">PLAY &rsaquo;</span>
+            </div>
+          </a>
+        </li>
+      </ul>
+    </main>
+
+    <footer class="cabinet-foot">
+      <div class="keys">
+        <span><kbd>&larr;</kbd> <kbd>&rarr;</kbd> Select</span>
+        <span><kbd>1</kbd>&ndash;<kbd>5</kbd> Jump</span>
+        <span><kbd>Enter</kbd> Start</span>
+      </div>
+      <span class="insert-coin">PRESS START</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const cards = Array.from(document.querySelectorAll('.card'));
+      if (!cards.length) return;
+
+      document.addEventListener('keydown', function (event) {
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+        const num = Number(event.key);
+        if (num >= 1 && num <= cards.length) {
+          event.preventDefault();
+          cards[num - 1].focus();
+          return;
+        }
+
+        const currentIndex = cards.indexOf(document.activeElement);
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+          event.preventDefault();
+          const next = currentIndex === -1 ? 0 : (currentIndex + 1) % cards.length;
+          cards[next].focus();
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          const prev = currentIndex === -1 ? cards.length - 1 : (currentIndex - 1 + cards.length) % cards.length;
+          cards[prev].focus();
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
