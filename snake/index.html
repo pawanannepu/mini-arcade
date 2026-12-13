@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Snake</title>
+<style>
+  body {
+    background: #111;
+    color: #eee;
+    font-family: monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  #score {
+    font-size: 20px;
+  }
+  canvas {
+    background: #000;
+    border: 2px solid #555;
+  }
+  #message {
+    font-size: 16px;
+    min-height: 20px;
+  }
+</style>
+</head>
+<body>
+  <div id="score">Score: 0</div>
+  <canvas id="board" width="400" height="400"></canvas>
+  <div id="message"></div>
+  <script src="game.js"></script>
+</body>
+</html>
