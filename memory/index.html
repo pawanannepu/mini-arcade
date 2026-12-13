@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory</title>
+<style>
+  body { font-family: system-ui; max-width: 480px; margin: 40px auto; padding: 0 16px; text-align: center; }
+  .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  #board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .card { aspect-ratio: 1; font-size: clamp(28px, 10vw, 48px); border: 0; border-radius: 8px; background: #4a5a8a; cursor: pointer; padding: 0; }
+  .card.up { background: #e8ecf5; cursor: default; }
+  .card.matched { background: #bfe6c4; cursor: default; }
+</style>
+</head>
+<body>
+<p><a href="../index.html">&larr; Mini Arcade</a></p>
+<h1>Memory</h1>
+<div class="bar">
+  <span>Moves: <strong id="moves">0</strong></span>
+  <button type="button" id="restart">Restart</button>
+</div>
+<div id="board"></div>
+<p id="status" role="status"></p>
+<script src="game.js"></script>
+</body>
+</html>
